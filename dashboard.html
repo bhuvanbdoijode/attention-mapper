@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attention Mapper — Full Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #080c10;
+      --bg-panel:   #0d1219;
+      --bg-raised:  #131a24;
+      --bg-hi:      #1a2333;
+      --border:     rgba(255,255,255,0.06);
+      --border-hi:  rgba(255,255,255,0.12);
+
+      --text-0:     #eef2f8;
+      --text-1:     #7a8899;
+      --text-2:     #3d4d5c;
+
+      --c-deep:     #34d399;  /* emerald   — deep focus  */
+      --c-scan:     #38bdf8;  /* sky        — scanning   */
+      --c-frag:     #fb923c;  /* orange     — fragmented */
+      --c-idle:     #f43f5e;  /* rose       — idle       */
+      --c-accent:   #818cf8;  /* indigo     — accent     */
+
+      --c-deep-dim:   rgba(52,211,153,0.12);
+      --c-scan-dim:   rgba(56,189,248,0.12);
+      --c-frag-dim:   rgba(251,146,60,0.12);
+      --c-idle-dim:   rgba(244,63,94,0.10);
+      --c-accent-dim: rgba(129,140,248,0.12);
+
+      --font-display: 'Syne', system-ui, sans-serif;
+      --font-mono:    'JetBrains Mono', monospace;
+
+      --r-sm: 6px;
+      --r-md: 12px;
+      --r-lg: 18px;
+
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text-0);
+      font-family: var(--font-display);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise grain overlay ─────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────── */
+    .page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 32px 48px;
+      display: grid;
+      gap: 20px;
+    }
+
+    /* ── Header ──────────────────────────────────────────────── */
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      animation: fadeUp 0.5s var(--ease) both;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--c-accent-dim);
+      border: 1px solid rgba(129,140,248,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--c-accent);
+      flex-shrink: 0;
+    }
+
+    .brand-text { display: flex; flex-direction: column; gap: 2px; }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-0);
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .session-time-display {
+      font-family: var(--font-mono);
+      font-size: 36px;
+      font-weight: 300;
+      color: var(--text-0);
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .session-time-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .privacy-tag {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--c-deep);
+      background: var(--c-deep-dim);
+      border: 1px solid rgba(52,211,153,0.2);
+      border-radius: 20px;
+      padding: 3px 10px;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Overview Cards ──────────────────────────────────────── */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      animation: fadeUp 0.5s 0.08s var(--ease) both;
+    }
+
+    .overview-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .overview-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      border-radius: var(--r-lg) var(--r-lg) 0 0;
+    }
+
+    .overview-card.card-duration::before  { background: var(--c-accent); }
+    .overview-card.card-events::before    { background: var(--c-scan); }
+    .overview-card.card-frag::before      { background: var(--c-frag); }
+    .overview-card.card-focus::before     { background: var(--c-deep); }
+
+    .overview-card:hover { border-color: var(--border-hi); }
+
+    .card-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-2);
+    }
+
+    .card-value {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--text-0);
+    }
+
+    .card-desc {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: auto;
+    }
+
+    /* ── Section Wrappers ────────────────────────────────────── */
+    .section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 22px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-0);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--c-accent);
+    }
+
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    /* ── Timeline ────────────────────────────────────────────── */
+    .timeline-section { animation: fadeUp 0.5s 0.16s var(--ease) both; }
+
+    .timeline-canvas-wrap {
+      padding: 20px 22px 12px;
+      overflow-x: auto;
+    }
+
+    #timeline-canvas {
+      display: block;
+      width: 100%;
+      border-radius: var(--r-sm);
+    }
+
+    .timeline-axis {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 22px 14px;
+    }
+
+    .axis-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-2);
+    }
+
+    .timeline-legend {
+      display: flex;
+      gap: 20px;
+      padding: 10px 22px 16px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-1);
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-swatch.deep { background: var(--c-deep); }
+    .legend-swatch.scan { background: var(--c-scan); }
+    .legend-swatch.frag { background: var(--c-frag); }
+    .legend-swatch.idle { background: var(--c-idle); opacity: 0.7; }
+
+    /* ── Two-column row ──────────────────────────────────────── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      animation: fadeUp 0.5s 0.24s var(--ease) both;
+    }
+
+    /* ── Distribution ────────────────────────────────────────── */
+    .dist-body { padding: 20px 22px 22px; }
+
+    .stacked-bar-wrap {
+      height: 48px;
+      border-radius: var(--r-sm);
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 18px;
+      background: var(--bg-raised);
+    }
+
+    .stacked-seg {
+      height: 100%;
+      transition: width 0.6s var(--ease);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stacked-seg::after {
+      content: attr(data-label);
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(0,0,0,0.6);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .stacked-seg.s-deep { background: var(--c-deep); }
+    .stacked-seg.s-scan { background: var(--c-scan); }
+    .stacked-seg.s-frag { background: var(--c-frag); }
+    .stacked-seg.s-idle { background: var(--c-idle); }
+
+    .dist-rows { display: flex; flex-direction: column; gap: 10px; }
+
+    .dist-row {
+      display: grid;
+      grid-template-columns: 100px 1fr 52px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dist-label {
+      font-size: 12px;
+      color: var(--text-1);
+      text-align: right;
+    }
+
+    .dist-track {
+      height: 10px;
+      background: var(--bg-raised);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .dist-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.6s var(--ease);
+    }
+
+    .dist-fill.deep { background: var(--c-deep); }
+    .dist-fill.scan { background: var(--c-scan); }
+    .dist-fill.frag { background: var(--c-frag); }
+    .dist-fill.idle { background: var(--c-idle); opacity: 0.75; }
+
+    .dist-pct {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-1);
+      text-align: right;
+    }
+
+    /* ── Insights ────────────────────────────────────────────── */
+    .insights-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+    }
+
+    .insight-cell {
+      background: var(--bg-panel);
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .insight-cell:hover { background: var(--bg-raised); }
+
+    .insight-num {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--text-0);
+    }
+
+    .insight-lbl {
+      font-size: 11px;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .insight-desc {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* ── Domain Heatmap ──────────────────────────────────────── */
+    .heatmap-section { animation: fadeUp 0.5s 0.32s var(--ease) both; }
+
+    .domain-list {
+      padding: 16px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .domain-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 60px 80px;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .domain-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-1);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .domain-track {
+      height: 8px;
+      background: var(--bg-raised);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .domain-fill {
+      height: 100%;
+      background: var(--c-accent);
+      opacity: 0.7;
+      border-radius: 4px;
+      transition: width 0.5s var(--ease);
+    }
+
+    .domain-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+      text-align: right;
+    }
+
+    .domain-state-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      justify-self: end;
+    }
+
+    /* ── State Timeline Strip (below main canvas) ────────────── */
+    .state-strip {
+      display: flex;
+      height: 8px;
+      width: 100%;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 0 22px;
+      width: calc(100% - 44px);
+      margin-bottom: 8px;
+    }
+
+    .strip-seg {
+      height: 100%;
+      transition: flex 0.4s var(--ease);
+    }
+
+    /* ── Empty / Loading states ──────────────────────────────── */
+    .empty-state {
+      padding: 48px 22px;
+      text-align: center;
+      color: var(--text-2);
+      font-size: 13px;
+      font-family: var(--font-mono);
+    }
+
+    .empty-state strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 6px;
+      color: var(--text-1);
+    }
+
+    /* ── Refresh button ──────────────────────────────────────── */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      animation: fadeUp 0.5s 0.4s var(--ease) both;
+    }
+
+    .btn-refresh {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--r-sm);
+      color: var(--text-1);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn-refresh:hover {
+      background: var(--c-accent-dim);
+      color: var(--c-accent);
+      border-color: rgba(129,140,248,0.3);
+    }
+
+    .btn-refresh svg { transition: transform 0.3s var(--ease); }
+    .btn-refresh:hover svg { transform: rotate(180deg); }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--c-deep);
+      opacity: 0;
+    }
+
+    .live-dot.active {
+      opacity: 1;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ── Animations ──────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Debug Panel ─────────────────────────────────────────── */
+    .debug-section { animation: fadeUp 0.5s 0.48s var(--ease) both; }
+
+    .debug-pre {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+      padding: 14px 22px 16px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      line-height: 1.7;
+      border-top: none;
+    }
+
+    /* ── Scrollbar ───────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--bg-hi); border-radius: 3px; }
+
+    /* ── Tooltip ─────────────────────────────────────────────── */
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: var(--bg-raised);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--r-sm);
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-0);
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.1s;
+      white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .tooltip.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <header class="page-header">
+    <div class="header-brand">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+          <circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="11" cy="11" r="4.5" fill="currentColor" opacity="0.25"/>
+          <circle cx="11" cy="11" r="1.8" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">Attention Mapper</span>
+        <span class="brand-sub">Session Analysis Dashboard</span>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="session-time-display" id="hdr-duration">—</div>
+      <div class="session-time-label">Total Session Duration</div>
+      <div class="privacy-tag">
+        <svg width="8" height="10" viewBox="0 0 10 12" fill="none">
+          <rect x="1" y="5" width="8" height="7" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M3 5V3.5a2 2 0 014 0V5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        100% Offline · No data leaves this device
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Overview Cards ──────────────────────────────────────────── -->
+  <div class="overview-grid">
+    <div class="overview-card card-duration">
+      <span class="card-label">Session Duration</span>
+      <span class="card-value" id="ov-duration">—</span>
+      <span class="card-desc">Total tracked time this session</span>
+    </div>
+    <div class="overview-card card-events">
+      <span class="card-label">Intervals Recorded</span>
+      <span class="card-value" id="ov-events">—</span>
+      <span class="card-desc">10-second classification windows</span>
+    </div>
+    <div class="overview-card card-frag">
+      <span class="card-label">Fragmentation Index</span>
+      <span class="card-value" id="ov-frag">—</span>
+      <span class="card-desc">State transitions ÷ total intervals</span>
+    </div>
+    <div class="overview-card card-focus">
+      <span class="card-label">Longest Focus Block</span>
+      <span class="card-value" id="ov-focus">—</span>
+      <span class="card-desc">Longest uninterrupted deep focus run</span>
+    </div>
+  </div>
+
+  <!-- ── Timeline ────────────────────────────────────────────────── -->
+  <section class="section timeline-section">
+    <div class="section-header">
+      <span class="section-title">
+        <span class="section-title-dot"></span>
+        Attention Timeline
+      </span>
+      <span class="section-meta" id="timeline-meta">0 intervals · 0s each</span>
+    </div>
+    <div class="timeline-canvas-wrap">
+      <canvas id="timeline-canvas" height="80"></canvas>
+    </div>
+    <div class="timeline-axis">
+      <span class="axis-label" id="axis-start">—</span>
+      <span class="axis-label" id="axis-mid">—</span>
+      <span class="axis-label" id="axis-end">—</span>
+    </div>
+    <div class="timeline-legend">
+      <span class="legend-item"><span class="legend-swatch deep"></span>Deep Focus — sustained typing, minimal switching</span>
+      <span class="legend-item"><span class="legend-swatch scan"></span>Scanning — scroll-heavy, light typing</span>
+      <span class="legend-item"><span class="legend-swatch frag"></span>Fragmented — frequent tab switches</span>
+      <span class="legend-item"><span class="legend-swatch idle"></span>Idle — no significant activity</span>
+    </div>
+  </section>
+
+  <!-- ── Distribution + Insights ─────────────────────────────────── -->
+  <div class="two-col">
+
+    <!-- Distribution -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-title">
+          <span class="section-title-dot" style="background:var(--c-scan)"></span>
+          Attention Distribution
+        </span>
+        <span class="section-meta">% of session time per state</span>
+      </div>
+      <div class="dist-body">
+        <!-- Stacked single bar -->
+        <div class="stacked-bar-wrap" id="stacked-bar">
+          <div class="stacked-seg s-deep" id="stk-deep" style="width:0%" data-label=""></div>
+          <div class="stacked-seg s-scan" id="stk-scan" style="width:0%" data-label=""></div>
+          <div class="stacked-seg s-frag" id="stk-frag" style="width:0%" data-label=""></div>
+          <div class="stacked-seg s-idle" id="stk-idle" style="width:0%" data-label=""></div>
+        </div>
+        <!-- Individual bars -->
+        <div class="dist-rows">
+          <div class="dist-row">
+            <span class="dist-label">Deep Focus</span>
+            <div class="dist-track"><div class="dist-fill deep" id="db-deep" style="width:0%"></div></div>
+            <span class="dist-pct" id="dp-deep">—</span>
+          </div>
+          <div class="dist-row">
+            <span class="dist-label">Scanning</span>
+            <div class="dist-track"><div class="dist-fill scan" id="db-scan" style="width:0%"></div></div>
+            <span class="dist-pct" id="dp-scan">—</span>
+          </div>
+          <div class="dist-row">
+            <span class="dist-label">Fragmented</span>
+            <div class="dist-track"><div class="dist-fill frag" id="db-frag" style="width:0%"></div></div>
+            <span class="dist-pct" id="dp-frag">—</span>
+          </div>
+          <div class="dist-row">
+            <span class="dist-label">Idle</span>
+            <div class="dist-track"><div class="dist-fill idle" id="db-idle" style="width:0%"></div></div>
+            <span class="dist-pct" id="dp-idle">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Session Insights -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-title">
+          <span class="section-title-dot" style="background:var(--c-deep)"></span>
+          Session Insights
+        </span>
+      </div>
+      <div class="insights-body">
+        <div class="insight-cell">
+          <span class="insight-num" id="ins-longest">—</span>
+          <span class="insight-lbl">Longest Focus Block</span>
+          <span class="insight-desc">Max consecutive deep focus intervals</span>
+        </div>
+        <div class="insight-cell">
+          <span class="insight-num" id="ins-avg">—</span>
+          <span class="insight-lbl">Avg Focus Duration</span>
+          <span class="insight-desc">Mean length of all focus runs</span>
+        </div>
+        <div class="insight-cell">
+          <span class="insight-num" id="ins-scan">—</span>
+          <span class="insight-lbl">Total Scanning Time</span>
+          <span class="insight-desc">Cumulative scroll-reading time</span>
+        </div>
+        <div class="insight-cell">
+          <span class="insight-num" id="ins-switches">—</span>
+          <span class="insight-lbl">Attention Switches</span>
+          <span class="insight-desc">Total state transitions in session</span>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ── Domain Activity ──────────────────────────────────────────── -->
+  <section class="section heatmap-section">
+    <div class="section-header">
+      <span class="section-title">
+        <span class="section-title-dot" style="background:var(--c-frag)"></span>
+        Domain Activity
+      </span>
+      <span class="section-meta">Time spent per site (domain only, no paths)</span>
+    </div>
+    <div class="domain-list" id="domain-list">
+      <div class="empty-state">No domain data yet</div>
+    </div>
+  </section>
+
+  <!-- ── Controls ────────────────────────────────────────────────── -->
+  <div class="controls-row">
+    <div class="live-badge">
+      <div class="live-dot" id="live-dot"></div>
+      <span id="live-label">Loading data…</span>
+    </div>
+    <button class="btn-refresh" id="btn-refresh">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M10.5 6A4.5 4.5 0 112.1 3.3" stroke-linecap="round"/>
+        <path d="M2 1v2.5H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Refresh
+    </button>
+  </div>
+
+  <!-- ── Debug Panel (always visible — helps confirm data is flowing) ── -->
+  <section class="section debug-section">
+    <div class="section-header">
+      <span class="section-title">
+        <span class="section-title-dot" style="background:var(--text-2)"></span>
+        Storage Debug
+      </span>
+      <span class="section-meta">Raw data from chrome.storage.local — updates every 3s</span>
+    </div>
+    <pre id="debug-raw" class="debug-pre">Loading…</pre>
+  </section>
+
+</div><!-- /page -->
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip"></div>
+
+<script src="dashboard.js"></script>
+
+</body>
+</html>

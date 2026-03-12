@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline Attention Mapper</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo-mark">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+          <circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="11" cy="11" r="4" fill="currentColor" opacity="0.3"/>
+          <circle cx="11" cy="11" r="1.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <span class="app-name">Attention Mapper</span>
+    </div>
+    <div class="privacy-badge" title="No network requests. All data stays on your device.">
+      <svg width="10" height="12" viewBox="0 0 10 12" fill="none">
+        <rect x="1" y="5" width="8" height="7" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M3 5V3.5a2 2 0 014 0V5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      Offline
+    </div>
+  </header>
+
+  <!-- ── Session Controls ────────────────────────────────────────────────── -->
+  <section class="session-bar">
+    <div class="timer-display">
+      <span class="timer-label">Session</span>
+      <span id="session-timer" class="timer-value">00:00</span>
+    </div>
+    <div class="control-buttons">
+      <button id="btn-start" class="btn btn-start">
+        <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor">
+          <path d="M1 1l8 5-8 5V1z"/>
+        </svg>
+        Start
+      </button>
+      <button id="btn-stop" class="btn btn-stop" disabled>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+          <rect width="10" height="10" rx="1.5"/>
+        </svg>
+        Stop
+      </button>
+    </div>
+  </section>
+
+  <!-- ── Open Dashboard ─────────────────────────────────────────────────── -->
+  <div class="dashboard-bar">
+    <button id="btn-dashboard" class="btn btn-dashboard">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="1" y="1" width="4" height="4" rx="1"/>
+        <rect x="7" y="1" width="4" height="4" rx="1"/>
+        <rect x="1" y="7" width="4" height="4" rx="1"/>
+        <rect x="7" y="7" width="4" height="4" rx="1"/>
+      </svg>
+      Open Full Dashboard
+    </button>
+  </div>
+
+  <!-- ── Current State Indicator ─────────────────────────────────────────── -->
+  <div class="current-state-row" id="current-state-row">
+    <div class="state-pill idle" id="current-state-pill">
+      <span class="state-dot"></span>
+      <span id="current-state-label">Waiting…</span>
+    </div>
+    <span class="domain-chip" id="domain-chip"></span>
+  </div>
+  <!-- Live signal counter — shows current interval's raw signals -->
+  <div class="signal-bar-row" id="signal-bar-row">
+    <span class="signal-bar-label">Current interval</span>
+    <span class="signal-bar-counts" id="signal-bar"></span>
+  </div>
+
+  <!-- ── Attention Timeline ──────────────────────────────────────────────── -->
+  <section class="panel" id="panel-timeline">
+    <div class="panel-header">
+      <span class="panel-title">Attention Timeline</span>
+      <span class="panel-sub" id="interval-count">0 intervals</span>
+    </div>
+    <div class="timeline-track" id="timeline-track">
+      <div class="timeline-empty" id="timeline-empty">
+        Start a session to begin recording
+      </div>
+    </div>
+    <div class="timeline-legend">
+      <span class="legend-item"><i class="dot dot-deep"></i>Deep Focus</span>
+      <span class="legend-item"><i class="dot dot-scan"></i>Scanning</span>
+      <span class="legend-item"><i class="dot dot-frag"></i>Fragmented</span>
+      <span class="legend-item"><i class="dot dot-idle"></i>Idle</span>
+    </div>
+  </section>
+
+  <!-- ── Attention Distribution ──────────────────────────────────────────── -->
+  <section class="panel" id="panel-distribution">
+    <div class="panel-header">
+      <span class="panel-title">Attention Distribution</span>
+    </div>
+    <div class="distribution-bars" id="distribution-bars">
+      <div class="dist-row">
+        <span class="dist-label">Deep Focus</span>
+        <div class="dist-bar-wrap">
+          <div class="dist-bar dist-bar-deep" id="bar-deep" style="width:0%"></div>
+        </div>
+        <span class="dist-pct" id="pct-deep">—</span>
+      </div>
+      <div class="dist-row">
+        <span class="dist-label">Scanning</span>
+        <div class="dist-bar-wrap">
+          <div class="dist-bar dist-bar-scan" id="bar-scan" style="width:0%"></div>
+        </div>
+        <span class="dist-pct" id="pct-scan">—</span>
+      </div>
+      <div class="dist-row">
+        <span class="dist-label">Fragmented</span>
+        <div class="dist-bar-wrap">
+          <div class="dist-bar dist-bar-frag" id="bar-frag" style="width:0%"></div>
+        </div>
+        <span class="dist-pct" id="pct-frag">—</span>
+      </div>
+      <div class="dist-row">
+        <span class="dist-label">Idle</span>
+        <div class="dist-bar-wrap">
+          <div class="dist-bar dist-bar-idle" id="bar-idle" style="width:0%"></div>
+        </div>
+        <span class="dist-pct" id="pct-idle">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Session Insights ────────────────────────────────────────────────── -->
+  <section class="panel" id="panel-insights">
+    <div class="panel-header">
+      <span class="panel-title">Session Insights</span>
+    </div>
+    <div class="insights-grid" id="insights-grid">
+      <div class="insight-card">
+        <span class="insight-value" id="ins-longest-focus">—</span>
+        <span class="insight-label">Longest Focus Block</span>
+      </div>
+      <div class="insight-card">
+        <span class="insight-value" id="ins-avg-focus">—</span>
+        <span class="insight-label">Avg Focus Duration</span>
+      </div>
+      <div class="insight-card">
+        <span class="insight-value" id="ins-scan-time">—</span>
+        <span class="insight-label">Total Scanning Time</span>
+      </div>
+      <div class="insight-card">
+        <span class="insight-value" id="ins-frag-index">—</span>
+        <span class="insight-label">Fragmentation Index</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Privacy Notice ──────────────────────────────────────────────────── -->
+  <section class="privacy-notice">
+    <svg width="12" height="14" viewBox="0 0 12 14" fill="none" class="notice-icon">
+      <path d="M6 1L1 3v4c0 3 2.5 5.5 5 6 2.5-.5 5-3 5-6V3L6 1z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+    </svg>
+    <p>
+      Records only <strong>anonymous interaction signals</strong> (keydown, scroll, mouse movement) and <strong>domain names</strong> — never typed text, page content, or URLs. All processing happens <strong>locally on this device</strong>. No data is ever transmitted.
+    </p>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>
